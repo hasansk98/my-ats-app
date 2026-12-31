@@ -350,6 +350,26 @@ export default function DashboardPage() {
                 applications and interviews.
               </p>
             </button>
+
+            <button
+              onClick={() =>
+                router.push("/cover-letter")
+              }
+              className="rounded-2xl border border-slate-800 bg-slate-900 p-6 text-left transition hover:-translate-y-0.5 hover:border-indigo-600"
+            >
+              <div className="text-3xl">
+                ✉️
+              </div>
+
+              <h3 className="mt-4 font-semibold">
+                Cover Letter
+              </h3>
+
+              <p className="mt-2 text-sm leading-6 text-slate-400">
+                Generate a personalized
+                cover letter with AI.
+              </p>
+            </button>
           </div>
         </section>
 
@@ -385,6 +405,14 @@ export default function DashboardPage() {
 
             <span className="rounded-lg bg-slate-900 px-3 py-2">
               AI Tailor
+            </span>
+
+            <span className="text-slate-600">
+              →
+            </span>
+
+            <span className="rounded-lg bg-slate-900 px-3 py-2">
+              Cover Letter
             </span>
 
             <span className="text-slate-600">
