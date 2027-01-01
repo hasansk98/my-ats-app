@@ -303,21 +303,23 @@ def generate_cover_letter(request: CoverLetterRequest):
 
         prompt = f"""
 Write a cover letter for the job application below.
+Return ONLY a valid JSON object with these exact keys:
+- subject_line: string (compelling email subject line)
+- cover_letter: string (the full cover letter text)
+- word_count: integer (number of words in cover_letter)
+- tone_used: string (the tone used)
+- key_points_highlighted: array of 3-5 strings (resume points used)
 
 RULES:
 - Use ONLY information present in the resume. Never invent facts, metrics, employers or skills.
 - Address the letter to the hiring team at {request.company_name or "the company"}.
-- Do NOT include placeholder text like [Your Name] or [Date]. Use the name from the resume.
+- Do NOT use placeholder text like [Your Name] or [Date]. Use the real name from the resume.
 - Tone: {tone_instructions}
 - Length: 250-320 words for professional/enthusiastic/creative. 150-200 words for concise.
-- Structure: Opening hook → 2 specific paragraphs matching resume to job → Closing call to action.
-- Do not repeat the resume word for word. Synthesize and highlight the most relevant parts.
-- subject_line: a compelling email subject line for this application.
-- key_points_highlighted: list of 3-5 specific resume points you used in the letter.
+- Structure: Opening hook, 2 paragraphs matching resume to job, closing call to action.
 
 TARGET JOB TITLE: {request.job_title or "Not specified"}
 TARGET COMPANY: {request.company_name or "Not specified"}
-TONE: {request.tone}
 
 JOB DESCRIPTION:
 {job_description}
@@ -331,7 +333,6 @@ RESUME:
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
-                response_schema=CoverLetterResponse,
                 max_output_tokens=1200,
             ),
         )
@@ -341,15 +342,29 @@ RESUME:
             raise HTTPException(status_code=500, detail="Gemini returned an empty response.")
 
         try:
-            result = CoverLetterResponse.model_validate_json(raw_text)
+            import json
+            import re as _re
+            # Strip markdown code fences if present
+            cleaned = _re.sub(r"```(?:json)?", "", raw_text).strip()
+            data = json.loads(cleaned)
+            cover_letter_text = data.get("cover_letter", "")
+            word_count = len(cover_letter_text.split()) if cover_letter_text else 0
+            result = {
+                "subject_line": data.get("subject_line", f"Application for {request.job_title or 'the position'}"),
+                "cover_letter": cover_letter_text,
+                "word_count": data.get("word_count", word_count),
+                "tone_used": data.get("tone_used", request.tone),
+                "key_points_highlighted": data.get("key_points_highlighted", []),
+            }
         except Exception as exc:
-            print("Cover letter validation error:", exc)
-            raise HTTPException(status_code=500, detail="Gemini returned an invalid structured response.")
+            print("Cover letter parse error:", exc)
+            print("Raw response:", raw_text[:500])
+            raise HTTPException(status_code=500, detail="Gemini returned an invalid response.")
 
         elapsed = round(time.perf_counter() - request_started, 3)
         print(f"Cover letter generated in {elapsed}s")
 
-        return result.model_dump()
+        return result
 
     except HTTPException:
         raise
