@@ -353,17 +353,20 @@ RESUME:
         try:
             import json
             import re as _re
-            # Extract JSON object from response regardless of formatting
+            # Try to extract JSON first
             match = _re.search(r'\{.*\}', raw_text, _re.DOTALL)
-            if not match:
-                raise ValueError("No JSON object found in response")
-            data = json.loads(match.group())
-            cover_letter_text = data.get("cover_letter", "")
-            word_count = len(cover_letter_text.split()) if cover_letter_text else 0
+            if match:
+                data = json.loads(match.group())
+                cover_letter_text = data.get("cover_letter", raw_text)
+            else:
+                # Gemini returned plain text — use it directly as the cover letter
+                data = {}
+                cover_letter_text = raw_text.strip()
+            word_count = len(cover_letter_text.split())
             result = {
-                "subject_line": data.get("subject_line", f"Application for {request.job_title or 'the position'}"),
+                "subject_line": data.get("subject_line", f"Application for {request.job_title or 'the position'} at {request.company_name or 'your company'}"),
                 "cover_letter": cover_letter_text,
-                "word_count": data.get("word_count", word_count),
+                "word_count": word_count,
                 "tone_used": data.get("tone_used", request.tone),
                 "key_points_highlighted": data.get("key_points_highlighted", []),
             }
