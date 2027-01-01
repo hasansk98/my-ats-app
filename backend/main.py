@@ -342,7 +342,6 @@ RESUME:
             model="gemini-3.6-flash",
             contents=prompt,
             config=types.GenerateContentConfig(
-                response_mime_type="application/json",
                 max_output_tokens=1200,
             ),
         )
@@ -354,9 +353,11 @@ RESUME:
         try:
             import json
             import re as _re
-            # Strip markdown code fences if present
-            cleaned = _re.sub(r"```(?:json)?", "", raw_text).strip()
-            data = json.loads(cleaned)
+            # Extract JSON object from response regardless of formatting
+            match = _re.search(r'\{.*\}', raw_text, _re.DOTALL)
+            if not match:
+                raise ValueError("No JSON object found in response")
+            data = json.loads(match.group())
             cover_letter_text = data.get("cover_letter", "")
             word_count = len(cover_letter_text.split()) if cover_letter_text else 0
             result = {
@@ -369,7 +370,7 @@ RESUME:
         except Exception as exc:
             print("Cover letter parse error:", exc)
             print("Raw response:", raw_text[:500])
-            raise HTTPException(status_code=500, detail="Gemini returned an invalid response.")
+            raise HTTPException(status_code=500, detail=f"Parse error: {str(exc)}")
 
         elapsed = round(time.perf_counter() - request_started, 3)
         print(f"Cover letter generated in {elapsed}s")
