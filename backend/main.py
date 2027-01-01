@@ -113,14 +113,24 @@ def clean_text(text: str) -> str:
 
 def clean_resume_for_ai(resume: dict) -> dict:
     allowed_fields = [
-        "full_name", "summary", "skills",
-        "education", "experience", "projects", "certifications",
+        "content",
+        "full_name",
+        "summary",
+        "skills",
+        "education",
+        "experience",
+        "projects",
+        "certifications",
     ]
+
     cleaned = {}
+
     for field in allowed_fields:
         value = resume.get(field)
+
         if value not in [None, "", [], {}]:
             cleaned[field] = value
+
     return cleaned
 
 
